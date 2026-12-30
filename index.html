@@ -61,7 +61,7 @@ section{scroll-margin-top:110px}
 .pg .rg2{background:#f3f4f6;padding:4px 9px;border-radius:4px;margin-bottom:8px;font-size:10px;color:#374151}
 .pg .r2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}.pg h4{margin:0 0 4px;font-size:11.5px;color:#c2410c;border-bottom:1px solid #fed7aa;padding-bottom:2px}.pg img.ch{width:100%;display:block}
 .pg ul{margin:0;padding:0;list-style:none}.pg li{margin:0 0 4px;font-size:10px;padding-left:8px;border-left:2px solid #fbbf24}.pg li small{color:#6b7280;display:block}
-.pg table{width:100%;border-collapse:collapse;font-size:10px}.pg th,.pg td{padding:3px 6px;border-bottom:1px solid #e5e7eb;text-align:left;white-space:normal;color:#111}.pg th{color:#6b7280;font-weight:600;cursor:default}
+.pg table{width:100%;border-collapse:collapse;font-size:10px}.pg th.n,.pg td.n{text-align:right}.pg tr.st td{background:#f8fafc;font-weight:600;border-top:1px solid #e5e7eb}.pg th,.pg td{padding:3px 6px;border-bottom:1px solid #e5e7eb;text-align:left;white-space:normal;color:#111}.pg th{color:#6b7280;font-weight:600;cursor:default}
 .pg .rf{position:absolute;bottom:0;left:0;right:0;border-top:1px solid #e5e7eb;padding-top:4px;font-size:9px;color:#888;display:flex;justify-content:space-between}
 @media print{body.rp header,body.rp main,body.rp #shm{display:none!important}body.rp #rpt{display:block}body.rp{background:#fff}#rpt,#rpt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .mdl{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;backdrop-filter:blur(3px)}.mb{max-width:460px;width:100%;max-height:92vh}.qr{background:#fff;padding:12px;border-radius:14px;display:inline-block;line-height:0}.qr img,.qr canvas{display:block}.wa{background:#25d366;border-color:transparent;color:#052e16;font-weight:600}.wa:hover{border-color:#fff}
@@ -336,6 +336,27 @@ const cut=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t};
 async function repChart(opt,w,h){const el=document.createElement('div');el.style.cssText='position:fixed;left:-9999px;top:0;width:'+w+'px;height:'+h+'px';document.body.appendChild(el);const c=echarts.init(el,null,{renderer:'canvas',width:w,height:h});c.setOption({animation:false,backgroundColor:'#fff',textStyle:{color:'#333'},...opt});const u=c.getDataURL({pixelRatio:2,backgroundColor:'#fff'});c.dispose();el.remove();return u}
 const LA={axisLabel:{color:'#555',fontSize:10},axisLine:{lineStyle:{color:'#bbb'}},splitLine:{lineStyle:{color:'#e5e7eb'}}};
 const RC=[['#0f766e','#ccfbf1'],['#92400e','#fef3c7'],['#9f1239','#ffe4e6']];
+// ===== Engineering & Procurement block for the printed report =====
+const RLIM=274/25.4*96-16; // usable height of a 274mm report page, minus room for the footer and a safety gap
+const epTot=a=>a.reduce((m,x)=>{['pl','su','ap','rj','wt'].forEach(q=>m[q]+=x[q]);return m},{pl:0,su:0,ap:0,rj:0,wt:0});
+async function pgH(p,inner){const d=document.createElement('div');d.className='pg';d.style.cssText='position:fixed;left:-9999px;top:0;height:auto;overflow:visible;width:190mm';
+ d.innerHTML=inner+`<div class="rf" style="position:static"><span>Concrete Plus · Portfolio Hub — source: ${e(S.file)}</span><span>${e(p.ref)} · Page 1 of 2</span></div>`;
+ document.body.appendChild(d);await Promise.all([...d.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>0):0));
+ const h=d.getBoundingClientRect().height;d.remove();return h}
+function epData(p){const rows=p.ep.filter(x=>x.t||x.pl||x.su||x.ap||x.rj||x.wt);if(!rows.length)return{n:0};
+ const gc={};rows.forEach(x=>{const k=x.c||'Other';(gc[k]=gc[k]||[]).push(x)});
+ const ord=k=>k=='Engineering'?0:k=='Procurement'?1:2,groups=Object.keys(gc).sort((a,b)=>ord(a)-ord(b)||a.localeCompare(b)).map(k=>({k,a:gc[k]})),tot=epTot(rows);
+ const th=`<tr><th>Category</th><th>Trade</th><th class="n">Planned</th><th class="n">Submitted</th><th class="n">Approved</th><th class="n">Rejected</th><th class="n">Waiting to reply</th></tr>`;
+ const cell=v=>`<td class="n">${v}</td>`,trs=[];
+ groups.forEach(g=>{g.a.forEach(x=>trs.push(`<tr><td>${e(g.k)}</td><td>${e(cut(x.t,70))}</td>${cell(x.pl)}${cell(x.su)}${cell(x.ap)}${cell(x.rj)}${cell(x.wt)}</tr>`));
+  const t=epTot(g.a);trs.push(`<tr class="st"><td colspan="2">Total ${e(g.k)}</td>${cell(t.pl)}${cell(t.su)}${cell(t.ap)}${cell(t.rj)}${cell(t.wt)}</tr>`)});
+ if(groups.length>1)trs.push(`<tr class="st"><td colspan="2">Total — all trades</td>${cell(tot.pl)}${cell(tot.su)}${cell(tot.ap)}${cell(tot.rj)}${cell(tot.wt)}</tr>`);
+ const rate=tot.pl?Math.round(tot.ap/tot.pl*100)+'%':'—';
+ const sum=`approved ${tot.ap} of ${tot.pl} planned submittals (${rate}) · ${tot.wt} awaiting reply`,ttl=`Engineering &amp; Procurement <span style="font-weight:400;color:#6b7280">— ${sum}</span>`,ttlC=`Engineering &amp; Procurement <span style="font-weight:400;color:#6b7280">— continued from page 1 · ${sum}</span>`;
+ return{n:rows.length,trs,th,ttl,ttlC,sec:`<h4 style="margin-top:10px">${ttl}</h4><table>${th}<tbody>${trs.join('')}</tbody></table>`}}
+async function epChunks(p,head,th,trs){const out=[];let cur=[];
+ for(const r of trs){cur.push(r);if(await pgH(p,head+`<table>${th}<tbody>${cur.join('')}</tbody></table>`)>RLIM&&cur.length>1){cur.pop();out.push(cur);cur=[r]}}
+ if(cur.length)out.push(cur);return out}
 async function repHTML(p){const f=p.fin,ca=p.cash,sc=p.sc;let i1='',i2='';
  if(sc.length){const ln=(n,k,c)=>({name:n,type:'line',showSymbol:false,lineStyle:{color:c,width:2},itemStyle:{color:c},data:sc.filter(x=>x[k]!=null).map(x=>[x.d,x[k]])}),ml=[p.rd&&{xAxis:+p.rd,label:{formatter:'Report date',color:'#555',fontSize:9}}].filter(Boolean);
   const o=ln('Actual','a','#0d9488');o.markLine={symbol:'none',lineStyle:{color:'#888',type:'dashed'},data:ml};
@@ -345,7 +366,8 @@ async function repHTML(p){const f=p.fin,ca=p.cash,sc=p.sc;let i1='',i2='';
  const tr=(S.H||[]).map(h=>h.P[p.ref]?[h.key.slice(0,7),sM(h.P[p.ref])]:null).filter(Boolean).slice(-5),c=RC[p.lv],cr=f.app?f.col/f.app:null,ms=[...p.ms].map(m=>({...m,d:m.f&&m.c?Math.round((m.f-m.c)/864e5):null})).sort((a,b)=>(b.d??-1e9)-(a.d??-1e9)).slice(0,6);
  const li=(a,fn)=>a.length?`<ul>${a.slice(0,4).map(fn).join('')}</ul>`:'<p style="color:#6b7280;margin:0">None reported.</p>';
  const k=(l,v,s)=>`<div><small>${l}</small><b>${v}</b><i>${s||'&nbsp;'}</i></div>`;
- return`<div class="pg"><div class="rh"><img src="${LOGO}" alt="Concrete Plus"><div><b>Project Status Report</b><span>Report date ${dt(p.rd)} · Generated ${dt(new Date())}</span></div></div>
+ const HDR=`<div class="rh"><img src="${LOGO}" alt="Concrete Plus"><div><b>Project Status Report</b><span>Report date ${dt(p.rd)} · Generated ${dt(new Date())}</span></div></div>`;
+ const B1=`${HDR}
 <h1>${e(p.full||p.name)} <span class="rc" style="background:${c[1]};color:${c[0]}">${LV[p.lv]} · Risk ${p.score}/100</span></h1>
 <div class="rm">${[p.ref,p.client,p.disc,p.mgr&&'Ops director: '+p.mgr,p.mc&&'Main contractor: '+p.mc,p.cons&&'Consultant: '+p.cons].filter(Boolean).map(e).join(' · ')}</div>
 <div class="rk">${k('Contract value',fm(p.val),'Approved VOs '+fm(p.voa))}${k('Actual progress',pc(p.prog),'Planned '+pc(p.plan))}${k('Gap vs plan',pc(p.gap),p.gap>0?'Behind plan':'On / ahead')}${k('Schedule delay',p.delay==null?'—':p.delay+' d','Expected '+dt(p.ef))}${k('Collection rate',cr==null?'—':pc(cr),'Collected '+fm(f.col))}${k('Overdues',fm(f.od),f.app&&f.od!=null?pc(f.od/f.app)+' of approved':'')}</div>
@@ -354,9 +376,16 @@ async function repHTML(p){const f=p.fin,ca=p.cash,sc=p.sc;let i1='',i2='';
 <div class="r2"><div><h4>S-curve</h4>${i1?`<img class="ch" src="${i1}">`:'<p style="color:#6b7280">No S-curve data.</p>'}</div><div><h4>Progress by division</h4>${i2?`<img class="ch" src="${i2}">`:'<p style="color:#6b7280">No division data.</p>'}</div></div>
 <div class="r2"><div><h4>Areas of concern (${p.cn.length})</h4>${li(p.cn,x=>`<li><b>${e(cut(x.c,90))}</b><small>Action: ${e(cut(x.a||'—',100))}</small></li>`)}</div><div><h4>Delayed activities (${p.dl.length})</h4>${li(p.dl,x=>`<li><b>${e(x.k)}</b> — ${e(cut(x.c,80))}<small>Action: ${e(cut(x.a||'—',100))}</small></li>`)}</div></div>
 <h4>Milestones</h4>${ms.length?`<table><tr><th>Milestone</th><th>Contractual</th><th>Revised</th><th>Forecast</th><th>Variance</th></tr>${ms.map(m=>`<tr><td>${e(cut(m.n,48))}</td><td>${dt(m.c)}</td><td>${dt(m.r)}</td><td>${dt(m.f)}</td><td style="color:${m.d>0?'#be123c':'#0f766e'};font-weight:600">${m.d==null?'—':(m.d>0?'+':'')+m.d+' d'}</td></tr>`).join('')}</table>`:'<p style="color:#6b7280;margin:0">No milestones.</p>'}
-<div class="rf"><span>Concrete Plus · Portfolio Hub — source: ${e(S.file)}</span><span>${e(p.ref)}</span></div></div>`}
+`;
+ const pg=(inner,n,tot)=>`<div class="pg">${inner}<div class="rf"><span>Concrete Plus · Portfolio Hub — source: ${e(S.file)}</span><span>${e(p.ref)}${tot>1?' · Page '+n+' of '+tot:''}</span></div></div>`;
+ const E=epData(p),pages=[];
+ if(!E.n){const t=B1+`<div class="rg2" style="margin-top:8px">Engineering &amp; Procurement — no submittal rows recorded for this project.</div>`;pages.push(await pgH(p,t)<=RLIM?t:B1)}
+ else if(await pgH(p,B1+E.sec)<=RLIM)pages.push(B1+E.sec);
+ else{pages.push(B1);const head=`${HDR}<h1 style="font-size:15px">${e(p.full||p.name)} <span style="font-size:10.5px;font-weight:400;color:#6b7280">· ${e(p.ref)}</span></h1><h4 style="margin-top:10px">${E.ttlC}</h4>`;
+  (await epChunks(p,head,E.th,E.trs)).forEach(c=>pages.push(head+`<table>${E.th}<tbody>${c.join('')}</tbody></table>`))}
+ const N=pages.length;return pages.map((x,i)=>pg(x,i+1,N))}
 async function printReports(list){if(!S.D)return;const L=list||window.TL||filt();if(!L.length)return alert('No projects to report.');const b=document.body,old=document.title;
- try{const parts=[];for(const p of L)parts.push(await repHTML(p));let r=document.getElementById('rpt');if(!r){r=document.createElement('div');r.id='rpt';document.body.appendChild(r)}r.innerHTML=parts.join('');
+ try{const parts=[];for(const p of L)parts.push(...await repHTML(p));let r=document.getElementById('rpt');if(!r){r=document.createElement('div');r.id='rpt';document.body.appendChild(r)}r.innerHTML=parts.join('');
   await Promise.all([...r.querySelectorAll('img')].map(i=>i.decode?i.decode().catch(()=>{}):0));b.classList.add('rp');document.title=L.length==1?`${L[0].name} - Status report ${dt(S.D.ref)}`:`Projects status reports ${dt(S.D.ref)}`;
   const done=()=>{b.classList.remove('rp');document.title=old;r.innerHTML='';removeEventListener('afterprint',done)};addEventListener('afterprint',done);print()}
  catch(x){alert(x.message);console.error(x);b.classList.remove('rp');document.title=old}}
