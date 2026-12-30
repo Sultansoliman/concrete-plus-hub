@@ -247,6 +247,14 @@ body.locked header,body.locked main{display:none!important}
 .pg .tf-col>section>.bl,.pg .tf-col>section>.dl,.pg .tf-col>section>.gwrap{justify-content:space-between}
 .pg .tf-col>section>.gwrap svg{height:100%;min-height:30px}
 .pg table.fx{table-layout:fixed}
+.pg section.ts{container-type:inline-size}
+.pg table.ep{table-layout:fixed;font-size:2.534cqw}
+.pg table.ep th{white-space:normal;line-height:1.12;padding:2px;vertical-align:top;height:1px;font-size:2.398cqw}
+.pg table.ep td{padding:1.5px 2px}
+.pg table.ep th span{display:block;font-weight:400;font-size:7.2px;letter-spacing:0;text-transform:none;color:#8a8279;white-space:nowrap}
+.pg table.ep td{vertical-align:middle}
+.pg table.ep td:first-child,.pg table.ep th:first-child{padding-right:3px;padding-left:4px}
+.pg .tf-col>section>.note.epn{flex:0 0 auto}
 .pg table.fx td,.pg table.fx th{overflow-wrap:anywhere;word-break:break-word}
 .pg .tf-col>section{margin:0;border-bottom:0}
 .pg .tf-col>section:last-child{border-bottom:1px solid #ddd7cc}
@@ -783,9 +791,14 @@ async function repHTML(p){
   const rows=ep.filter(x=>String(x.c||'').toLowerCase().startsWith(cat));
   if(!rows.length)return sec(title,'Engineering &amp; Procurement sheet',`<div class="note">No ${cat.toLowerCase()} submittal rows for this project.</div>`);
   const T=rows.reduce((a,x)=>({pl:a.pl+x.pl,su:a.su+x.su,ap:a.ap+x.ap,rj:a.rj+x.rj,wt:a.wt+x.wt}),{pl:0,su:0,ap:0,rj:0,wt:0});
-  return sec(title,'Engineering &amp; Procurement sheet',`<table><tr><th>Trade</th><th class="n">Planned</th><th class="n">Submittals</th><th class="n">Approved</th><th class="n">Rejected</th><th class="n">Waiting reply</th><th class="n">Approved %</th></tr>
-  ${rows.map(x=>`<tr><td>${e(x.t)}</td><td class="n">${nm0(x.pl)}</td><td class="n">${nm0(x.su)}</td><td class="n">${nm0(x.ap)}</td><td class="n">${nm0(x.rj)}</td><td class="n">${nm0(x.wt)}</td><td class="n">${x.pl?pcd(x.ap/x.pl):'—'}</td></tr>`).join('')}
-  <tr class="tot"><td>Total</td><td class="n">${nm0(T.pl)}</td><td class="n">${nm0(T.su)}</td><td class="n">${nm0(T.ap)}</td><td class="n">${nm0(T.rj)}</td><td class="n">${nm0(T.wt)}</td><td class="n">${T.pl?pcd(T.ap/T.pl):'—'}</td></tr></table>`)}
+  const apc=(ap,su)=>su?pcd(ap/su):'—';
+  const anyZero=rows.some(x=>!x.su);
+  const EPCOLS='<colgroup><col style="width:25.2%"><col style="width:10.95%"><col style="width:13.87%"><col style="width:12.81%"><col style="width:11.74%"><col style="width:10.16%"><col style="width:15.27%"></colgroup>';
+  const EPH='<tr><th>Trade</th><th class="n">Planned</th><th class="n">Submittals</th><th class="n">Approved</th><th class="n">Rejected</th><th class="n">Waiting<br>reply</th><th class="n">Approved %<span>of submitted</span></th></tr>';
+  const epRow=(t,o)=>`<tr><td>${e(t)}</td><td class="n">${nm0(o.pl)}</td><td class="n">${nm0(o.su)}</td><td class="n">${nm0(o.ap)}</td><td class="n">${nm0(o.rj)}</td><td class="n">${nm0(o.wt)}</td><td class="n">${apc(o.ap,o.su)}</td></tr>`;
+  return sec(title,'Engineering &amp; Procurement sheet',`<table class="ep">${EPCOLS}${EPH}
+  ${rows.map(x=>epRow(x.t,x)).join('')}
+  ${epRow('Total',T).replace('<tr>','<tr class="tot">')}</table>${anyZero?'<div class="note epn">A dash in Approved % means nothing was submitted for that trade.</div>':''}`)}
  const S10=epTbl('engineering','Shop Drawing Status');
  const S11=epTbl('procurement','Materials Status');
  // ---------- 12/13: divisions progress ----------
