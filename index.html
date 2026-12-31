@@ -387,7 +387,7 @@ const pc=n=>n==null?'—':(n*100).toFixed(1)+'%',dt=d=>{if(!d)return '—';const
 // ===== data layer: expected sheets/columns (normalised header keys) =====
 const SP={'Project Data & Dates':{name:'modifiedprojectname',full:'projectname',client:'client',disc:'discipline',mgr:'operationdirector',rd:'reportdatadate',start:'actualstartdate',com:'commencementdate',cf:'contractualfinishdate',rf:'revisedprojectfinish',ef:'expectedfinishdate',net:'netcontractamount',close:'expectedclosingamount(todateescalation)',eot:'potentialeotduration',vop:'potentialvosamount',vos:'submittedvosamount',voa:'approvedvosamount',flag:'column4',cons:'clientconsultant',ctype:'contracttype',mc:'maincontractor',amt:'contractamount',ramt:'revisedcontractamount'},
 'Project Gauges':{t:'projecttimegauage',pf:'projectperformancegauage',iv:'projectinvoicegauage',cl:'projectcollectiongauage'},
-'Financial Status & Targets':{pl:'plannedoverallprogress%',ac:'actualsoverallprogress%',sub:'grosssumbittedinvoices',app:'grossapprovedinvoices',col:'totalnetcollections',od:'overdues'},
+'Financial Status & Targets':{pl:'plannedoverallprogress%',ac:'actualsoverallprogress%',sub:'grosssumbittedinvoices',app:'grossapprovedinvoices',col:'totalnetcollections',od:'overdues',ta:'targetapprovals',tc:'targetcollections(invoice)',tcp:'targetcollections(progress)',adv:'advancedpayement',advc:'advancedpaymentcollection',ic:'invoicescollections',due:'dues(approvedinvoice)',oth:'otherdeductions'},
 'Cash In Monitor':{cin:'cashin(withoutadvancedpayment)',out:'cashout',rev:'revenue',cost:'actualcost'},
 'S.Curve':{d:'date',b:'baselinecumulative',r:'revisedcumulative',a:'actualcumulative'},
 'Target':{q:'quarter',t:'target',a:'actual'},
@@ -416,7 +416,7 @@ function build(R){
  chk.sh.push({n:M.n,ok:1,rows:M.R.length,proj:O.length,un:0});
  const each=(n,fn)=>{const t=tb(n);if(!t)return;let un=0;const seen=new Set;NSHEET=n;DSHEET=n;t.R.forEach(r=>{let ref=null;for(let i=0;i<4;i++){const v=r[i];if(typeof v==='string'&&P[v.trim()]){ref=v.trim();break}}if(!ref){if(r.some(v=>v!=null))un++;return}seen.add(ref);PCUR=ref;fn(P[ref],f=>g(t,r,f))});chk.sh.push({n,ok:1,rows:t.R.length,proj:seen.size,un})};
  each('Project Gauges',(p,q)=>{if(p.gg.t===undefined)p.gg={t:N(q('t')),pf:N(q('pf')),iv:N(q('iv')),cl:N(q('cl'))}});
- each('Financial Status & Targets',(p,q)=>{p.fin={pl:N(q('pl')),ac:N(q('ac')),sub:N(q('sub')),app:N(q('app')),col:N(q('col')),od:N(q('od'))}});
+ each('Financial Status & Targets',(p,q)=>{p.fin={pl:N(q('pl')),ac:N(q('ac')),sub:N(q('sub')),app:N(q('app')),col:N(q('col')),od:N(q('od')),ta:N(q('ta')),tc:N(q('tc')),tcp:N(q('tcp')),adv:N(q('adv')),advc:N(q('advc')),ic:N(q('ic')),due:N(q('due')),oth:N(q('oth'))}});
  each('Cash In Monitor',(p,q)=>{p.cash={cin:N(q('cin')),out:N(q('out')),rev:N(q('rev')),cost:N(q('cost'))}});
  each('S.Curve',(p,q)=>{const d=DT(q('d'));if(d)p.sc.push({d:+d,b:N(q('b')),r:N(q('r')),a:N(q('a'))})});
  each('Target',(p,q)=>{const s=String(q('q')||''),y=s.match(/\d{4}/),w=s.match(/(\d)(st|nd|rd|th)/);if(!y||!w)return;const k=y[0]+' Q'+w[1],o=p.tg[k]||(p.tg[k]={t:0,a:0});o.t+=N(q('t'))||0;o.a+=N(q('a'))||0});
@@ -626,10 +626,47 @@ function vF(){const L=filt().filter(p=>p.delay!=null&&p.prog!=null),mx=Math.max(
   tooltip:{formatter:q=>`<b>${e(q.data[3])}</b><br>Delay: ${q.data[0]} d<br>Progress: ${q.data[1].toFixed(1)}%<br>Value: ${fm(q.data[2])}<br>Risk: ${q.data[5]}`},
   series:[0,1,2].map(l=>({name:LV[l],type:'scatter',itemStyle:{color:LCOL[l],opacity:.8},symbolSize:d=>8+42*Math.sqrt((d[2]||0)/mx),data:L.filter(p=>p.lv==l).map(p=>[p.delay,p.prog*100,p.val||0,p.name,p.i,p.score])}))},q=>openP(q.data[4]));
  return ph('Portfolio map','Every project placed by delay against actual progress. Bubble size is contract value, colour is status.')+bar()+`<div class="cd"><h2>Delay against progress <span class="mu">— ${L.length} projects with both delay and progress data · click a bubble to open it</span></h2><div id="c1" class="ec" style="height:500px"></div></div>`}
-function vC(){const L=filt(),s=f=>L.reduce((a,p)=>a+(p.fin[f]||0),0),top=[...L].sort((a,b)=>(b.fin.app||0)-(a.fin.app||0)).slice(0,15),q={};L.forEach(p=>Object.entries(p.tg).forEach(([k,v])=>{const o=q[k]||(q[k]={t:0,a:0});o.t+=v.t;o.a+=v.a}));
- PO=()=>{ec('c1',{legend:{textStyle:{color:MU},top:0},tooltip:{trigger:'axis',valueFormatter:fm},xAxis:{type:'category',data:top.map(p=>p.name),axisLabel:{color:MU,rotate:35,interval:0}},yAxis:{type:'value',...AXF},grid:{left:60,right:20,top:30,bottom:120},series:[['Approved','app',C1],['Collected','col',OKC],['Overdues','od',BADC]].map(([n,f,c])=>({name:n,type:'bar',itemStyle:{color:c},data:top.map(p=>p.fin[f]||0)}))},z=>openP(top[z.dataIndex].i));ec('c2',qopt(q))};
- return ph('Cash flow','Invoiced, approved and collected across the filtered projects, against the quarterly target.')+bar()+`<div class="g k">${kp('Submitted invoices',fm(s('sub')),'','sub')}${kp('Approved invoices',fm(s('app')),'','app')}${kp('Net collections',fm(s('col')),'','col')}${kp('Collection rate',s('app')?pc(s('col')/s('app')):'—')}${kp('Overdues',fm(s('od')),'','od')}</div>
-<div class="g c2 mt"><div class="cd"><h2>Invoices vs collections vs overdues <span class="mu">(top 15 by approved)</span></h2><div id="c1" class="ec" style="height:420px"></div></div><div class="cd"><h2>Quarterly target vs actual (portfolio)</h2><div id="c2" class="ec" style="height:420px"></div></div></div>`}
+function vC(){
+ const L=filt(),fin=p=>p.fin||{},csh=p=>p.cash||{};
+ const A=f=>L.reduce((a,p)=>a+(fin(p)[f]||0),0),B=f=>L.reduce((a,p)=>a+(csh(p)[f]||0),0);
+ const hasCash=p=>{const c=csh(p);return !!((c.cin||0)||(c.out||0)||(c.rev||0)||(c.cost||0))};
+ const hasFin=p=>{const f=fin(p);return !!((f.sub||0)||(f.app||0)||(f.col||0)||(f.od||0)||(f.tc||0)||(f.due||0))};
+ const C=L.filter(hasCash),Fp=L.filter(hasFin);
+ const cin=B('cin'),cout=B('out'),net=cin-cout,cost=B('cost'),unpaid=cost-cout,paidPct=cost?cout/cost:null;
+ const earned=A('ic'),adv=A('advc'),coll=A('col'),target=A('tc'),due=A('due'),od=A('od');
+ const hasTarget=Fp.some(p=>fin(p).tc!=null),hasEarned=Fp.some(p=>fin(p).ic!=null);
+ const vsT=hasTarget&&target?earned/target:null;
+ const netL=C.map(p=>({p,n:(csh(p).cin||0)-(csh(p).out||0)})).sort((a,b)=>b.n-a.n);
+ const neg=netL.filter(x=>x.n<0),negSum=neg.reduce((a,x)=>a+x.n,0);
+ const top=netL.slice(0,6),bot=netL.slice(-6).reverse();
+ const ages=C.filter(p=>p.rd).map(p=>({p,age:Math.round(p.age)}));
+ const fresh=ages.filter(x=>x.age<=STALE_D).length,stale=ages.filter(x=>x.age>STALE_D).length;
+ const oldest=ages.slice().sort((a,b)=>b.age-a.age)[0];
+ const worst=ages.slice().sort((a,b)=>b.age-a.age).slice(0,5);
+ const q={};L.forEach(p=>Object.entries(p.tg).forEach(([k,v])=>{const o=q[k]||(q[k]={t:0,a:0});o.t+=v.t;o.a+=v.a}));
+ const tl=(l,v,s)=>`<div class="tile"><small>${l}</small><b>${v}</b>${s?`<div class="mu" style="font-size:11px;margin-top:2px;line-height:1.35">${s}</div>`:''}</div>`;
+ const note=t=>`<p class="mu" style="font-size:12px;margin:12px 0 0;line-height:1.55">${t}</p>`;
+ PO=()=>{
+  if(netL.length){const names=[...top.map(x=>x.p.name),...bot.map(x=>x.p.name)],
+   vals=[...top.map(x=>({value:Math.round(x.n),itemStyle:{color:OKC}})),...bot.map(x=>({value:Math.round(x.n),itemStyle:{color:BADC}}))];
+   ec('c1',{grid:{left:4,right:78,top:6,bottom:6,containLabel:true},tooltip:{trigger:'item',valueFormatter:v=>fm(v)},
+    xAxis:{type:'value',...AXF},yAxis:{type:'category',data:names,inverse:true,axisLabel:{color:MU,fontSize:10.5,width:136,overflow:'truncate'},axisLine:{show:false},axisTick:{show:false},splitLine:{show:false}},
+    series:[{type:'bar',data:vals,barMaxWidth:15,label:{show:true,position:'right',formatter:o=>fm(o.value),color:MU,fontSize:10}}]},
+    z=>{const i=z.dataIndex;openP(i<top.length?top[i].p.i:bot[i-top.length].p.i)})}
+  if(Object.keys(q).length)ec('c2',qopt(q));
+ };
+ const pos=v=>(v>=0?'+':'')+fm(v);
+ const cashBlock=`<div class="g k">${kp('Cash in',fm(cin),'received, without advance payment')}${kp('Cash out',fm(cout),'payments made')}${kp('Net cash',pos(net),'cash in minus cash out')}${kp('Reporting cash',C.length+' of '+L.length,'projects with a cash row')}</div>`;
+ const unpaidTop=C.map(p=>({p,u:(csh(p).cost||0)-(csh(p).out||0)})).filter(x=>x.u>0).sort((a,b)=>b.u-a.u).slice(0,5);
+ const unpaidBlock=`<div class="cd"><h2>Cost incurred, not yet paid</h2><div class="tl">${tl('Actual cost incurred',fm(cost))}${tl('Paid so far',fm(cout))}${tl('Still to pay',fm(unpaid))}${tl('Share paid',paidPct==null?'—':pc(paidPct))}</div>${unpaidTop.length?`<table><tr><th>Largest still to pay</th><th>Cost incurred</th><th>Still to pay</th></tr>${unpaidTop.map(x=>`<tr class="rw" onclick="openP(${x.p.i})"><td>${e(x.p.name)}</td><td>${fm(csh(x.p).cost)}</td><td>${fm(x.u)}</td></tr>`).join('')}</table>`:''}${note(`Cash out is what has left the account; actual cost is what has been incurred. The difference is money already committed but not yet paid. Built on the ${C.length} project${C.length==1?'':'s'} that report cost.`)}</div>`;
+ const freshBlock=`<div class="cd"><h2>How fresh these figures are</h2><div class="tl">${tl('Report within '+STALE_D+' days',String(fresh),'projects')}${tl('Older than '+STALE_D+' days',String(stale),'stale')}${tl('Oldest report',oldest?oldest.age+' days':'—',oldest?e(oldest.p.name):'')}</div>${worst.length?`<table><tr><th>Project</th><th>Report date</th><th>Age</th></tr>${worst.map(x=>`<tr class="rw" onclick="openP(${x.p.i})"><td>${e(x.p.name)}</td><td>${dt(x.p.rd)}</td><td>${x.age} d${x.age>STALE_D?' <span class="chip g1">stale</span>':''}</td></tr>`).join('')}</table>`:none}${note('A cash figure carries the age of the report behind it. Anything past '+STALE_D+' days is flagged, the same threshold the Overview uses.')}</div>`;
+ const collBlock=`<div class="cd"><h2>Collections against target</h2><div class="tl">${tl('Invoiced (gross submitted)',fm(A('sub')))}${tl('Approved invoices',fm(A('app')))}${tl('Collected on invoices',fm(earned),'earned cash, advance excluded')}${tl('Target collections',hasTarget?fm(target):'—','what the sheet expects by now')}${tl('Collected vs target',vsT==null?'—':pc(vsT),hasTarget?'gap '+fm(earned-target):'no target column')}${tl('Advance payment collected',fm(adv),'shown apart, not counted above')}${tl('Dues (approved, unpaid)',fm(due),'invoiced and approved, not paid')}${tl('Overdues',fm(od),'past its date')}</div>${note(`Earned collections are Invoices Collections from the sheet. Advance payment is a separate line and is not counted in the rate, which is why the old 166% for South Med disappears: that rate divided total net collections, advance included, by approved invoices.`)}</div>`;
+ return ph('Cash flow','What came in, what went out, what is still unpaid, what we collected against target, and how fresh each figure is. Everything below follows the filters above.')+bar()
+ +cashBlock
+ +`<div class="g c2 mt">${unpaidBlock}${freshBlock}</div>`
+ +`<div class="cd mt"><h2>Net cash by project <span class="mu">(top 6 and bottom 6 of ${C.length})</span></h2><div id="c1" class="ec" style="height:${Math.max(240,(top.length+bot.length)*30+40)}px"></div>${note(neg.length?`${neg.length} project${neg.length==1?'':'s'} took in less than they paid out, ${fm(negSum)} together. Click a bar to open the project.`:'No project took in less than it paid out. Click a bar to open the project.')}</div>`
+ +`<div class="g c2 mt">${collBlock}<div class="cd"><h2>Quarterly target vs actual <span class="mu">(Target sheet, portfolio)</span></h2><div id="c2" class="ec" style="height:360px"></div></div></div>`;
+}
 const COLS=[['name','Project',p=>`<b>${e(p.name)}</b>`,p=>p.name],['mgr','Operation director',p=>e(p.mgr)||'—',p=>p.mgr],['client','Client',p=>e(p.client)||'—',p=>p.client],['disc','Discipline',p=>e(p.disc)||'—',p=>p.disc],['val','Value',p=>fm(p.val),p=>p.val],['prog','Progress',p=>pc(p.prog),p=>p.prog],['plan','Planned',p=>pc(p.plan),p=>p.plan],['gap','Gap',p=>pc(p.gap),p=>p.gap],['delay','Delay (d)',p=>p.delay??'—',p=>p.delay],['fc','Trend finish',p=>dt(p.fc),p=>p.fc&&+p.fc],['od','Overdues',p=>fm(p.fin.od),p=>p.fin.od],['age','Report age (d)',p=>Math.round(p.age),p=>p.age],['score','Risk',p=>p.score,p=>p.score],['lv','Status',p=>chip(p.lv),p=>p.lv]];
 const ar=k=>{const s=S.sort.find(x=>x[0]==k);return s?(s[1]<0?' ▾':' ▴'):''};
 function srt(k,ev){const i=S.sort.findIndex(s=>s[0]==k);if(ev.shiftKey){i>=0?S.sort[i][1]*=-1:S.sort.push([k,-1])}else S.sort=[[k,i>=0&&S.sort.length==1?-S.sort[0][1]:-1]];drawT()}
