@@ -501,31 +501,115 @@ function vK(){const X=S.D,k=X.chk,P=X.P,O=X.O,sh=k.sh.map(s=>`<tr><td>${e(s.n)}<
 qtab('Dates that could not be read','These cells are not blank but were not recognised as a date, so the project has no report date, its age reads 0 and the month filter skips it. Use dd/mm/yyyy, yyyy-mm-dd or “30 Oct 2026”.',X.chk.dt,[['Project',r=>r.p||'—'],['Sheet',r=>r.s||'—'],['Value',r=>r.v]])+
 qtab('Numbers that could not be read','These cells hold text that is not a number, so the amount reads 0 or blank in every total. Use digits with , . and an optional K/M/BN suffix, and move notes to their own column.',X.chk.num,[['Project',r=>r.p||'—'],['Sheet',r=>r.s||'—'],['Value',r=>r.v]])+
 qtab('Progress stored as a percentage','These cells hold 45.5 where the app expects 0.455. They were divided by 100 so the figures are right, but the cell format in the Excel is worth fixing.',X.chk.pc,[['Project',r=>r.p||'—'],['Sheet',r=>r.s||'—'],['Column',r=>r.k],['Value',r=>String(r.v)]])}
-function vO(){const L=filt(),miss=(S.D.chk.co||[]).filter(c=>c.m==='missing'&&!['column4','clientconsultant','contracttype','maincontractor'].includes(c.k)),mm=miss.slice(0,8),ban=miss.length?`<div class="warn">${ic('warn')}<span><b>${miss.length} expected column${miss.length>1?'s':''} not found:</b> ${mm.map(c=>'“'+e(c.k)+'” in '+e(c.s)).join(' · ')}${miss.length>mm.length?' · and '+(miss.length-mm.length)+' more':''}. Anything that depends on ${miss.length>1?'them':'it'} reads 0 or blank — rename the header in your Excel to match, then upload again. Data check lists every column it looked for.</span></div>`:'';
- const sum=f=>L.reduce((s,p)=>s+(f(p)||0),0),tv=sum(p=>p.val),wp=tv?sum(p=>(p.prog||0)*(p.val||0))/tv:0,plW=tv?sum(p=>(p.plan||0)*(p.val||0))/tv:null;
- const crit=L.filter(p=>p.lv==2),wat=L.filter(p=>p.lv==1),hea=L.filter(p=>p.lv==0),n=L.length||1,worst=[...L].sort((a,b)=>b.score-a.score)[0];
- const head=crit.length?{v:crit.length,l:'critical',t:'t2'}:wat.length?{v:wat.length,l:'on watch',t:'t1'}:{v:hea.length,l:'healthy',t:'t0'};
- const top=[...L].sort((a,b)=>b.score-a.score).slice(0,8);
- PO=()=>{const agg=k=>{const m={};filt(k).forEach(p=>{const x=kv(p,k);m[x]=(m[x]||0)+(p.val||0)});return Object.entries(m).sort((a,b)=>a[1]-b[1])};
-  const mg=agg('mgr');ec('c1',{xAxis:{type:'value',...AXF},yAxis:{type:'category',data:mg.map(x=>x[0]),...AX},grid:{left:150,right:82,top:10,bottom:25},tooltip:{trigger:'axis',valueFormatter:fm},series:[{type:'bar',barMaxWidth:22,itemStyle:{color:C2,borderRadius:[0,4,4,0]},label:{show:true,position:'right',color:INKK,fontSize:11,fontWeight:600,formatter:q=>fm(q.value)},data:mg.map(x=>({value:x[1],itemStyle:{color:S.f.mgr==x[0]?C1:C2}}))}]},q=>{S.f.mgr=S.f.mgr==q.name?'':q.name;render()});
-  ec('c2',{legend:{type:'plain',bottom:0,textStyle:{color:MU,fontSize:11},itemHeight:9,itemWidth:12,itemGap:10},tooltip:{trigger:'item',valueFormatter:fm},series:[{type:'pie',center:['50%','42%'],radius:['42%','66%'],label:{show:false},itemStyle:{borderColor:'#fff',borderWidth:2},data:agg('disc').map((x,i)=>({name:x[0],value:x[1],itemStyle:S.f.disc==x[0]?{borderColor:INKK,borderWidth:3}:{}}))}]},q=>{S.f.disc=S.f.disc==q.name?'':q.name;render()});
-  const c=[0,1,2].map(l=>filt('lv').filter(p=>p.lv==l).length);ec('c3',{legend:{bottom:0,textStyle:{color:MU},itemHeight:9,itemWidth:12},tooltip:{trigger:'item',valueFormatter:v=>v+' projects'},series:[{type:'pie',center:['50%','42%'],radius:['42%','66%'],label:{show:false},itemStyle:{borderColor:'#fff',borderWidth:2},data:LV.map((nm,i)=>({name:nm,value:c[i],itemStyle:{color:LCOL[i]}}))}]},q=>{const i=LV.indexOf(q.name);S.f.lv=S.f.lv===i?'':i;render()})};
- return ph('Portfolio overview','Where the portfolio stands right now, and which projects need a decision.')+bar()+ban+
- `<section class="state ${head.t}"><div>
-   <div class="eyebrow">Portfolio health · latest report ${dt(S.D.ref)}</div>
-   <div class="st-num"><b>${head.v}</b><span>of ${L.length} projects<br><em>${head.l}</em></span></div>
-   <div class="st-bar" role="img" aria-label="${hea.length} healthy, ${wat.length} on watch, ${crit.length} critical"><i class="s0" style="width:${hea.length/n*100}%"></i><i class="s1" style="width:${wat.length/n*100}%"></i><i class="s2" style="width:${crit.length/n*100}%"></i></div>
-   <ul class="st-key"><li><i class="s0"></i>Healthy <b>${hea.length}</b></li><li><i class="s1"></i>Watch <b>${wat.length}</b></li><li><i class="s2"></i>Critical <b>${crit.length}</b></li></ul>
-   ${worst?`<p class="st-note">Riskiest in view: <b dir="auto">${e(worst.name)}</b> · risk ${worst.score}/100 · ${e(worst.why.split(' · ')[0])}</p>`:''}
-  </div><div class="st-side">
-   <div><small>Contract value</small><b>${fm(tv)}</b><em>${L.length} projects</em></div>
-   <div><small>Weighted progress</small><b>${pc(wp)}</b><em>planned ${pc(plW)}</em></div>
-   <div><small>Net collections</small><b>${fm(sum(p=>p.fin.col))}</b><em>of ${fm(sum(p=>p.fin.app))} approved</em></div>
-   <div><small>Overdues</small><b>${fm(sum(p=>p.fin.od))}</b><em>${sum(p=>p.fin.app)?pc(sum(p=>p.fin.od)/sum(p=>p.fin.app))+' of approved':'—'}</em></div>
-  </div></section>
- <div class="g k">${kp('Delayed projects',L.filter(p=>p.delay>0).length,'',"del",'sec')}${kp('Behind plan',L.filter(p=>p.gap>0).length,'',"gap",'sec')}${kp('Approved invoices',fm(sum(p=>p.fin.app)),'','app','sec')}${kp('Reports over 45 days old',L.filter(p=>p.age>45).length,'','stale','sec')}</div>
- <div class="g c2 mt"><div class="cd"><h2>Value by operation director <span class="mu">— click a bar to filter</span></h2><div id="c1" class="ec"></div></div><div class="g" style="grid-template-columns:1fr 1fr"><div class="cd"><h2>By discipline</h2><div id="c2" class="ec"></div></div><div class="cd"><h2>By status</h2><div id="c3" class="ec"></div></div></div></div>
- <div class="cd mt"><h2>Highest-risk projects</h2><table><tr><th>Project</th><th>Operation director</th><th>Risk</th><th>Status</th><th>Why</th></tr>${top.map(p=>`<tr class="rw" onclick="openP(${p.i})"><td><b>${e(p.name)}</b></td><td>${e(p.mgr)||'—'}</td><td>${p.score}</td><td>${chip(p.lv)}</td><td class="mu wrap">${e(p.why)}</td></tr>`).join('')}</table></div>`}
+// ===== overview: which data is current, what is still running, when it closes =====
+const STALE_D=45;      // a report is stale when it is more than this many days older than the newest report in the workbook
+const DONE_AT=.98;     // reported progress that counts as finished
+const ovAddM=(d,m)=>new Date(d.getFullYear(),d.getMonth()+m,d.getDate());
+const ovFin=p=>p.ef||p.rf||p.cf||null;
+const ovKind=(p,today)=>{const f=ovFin(p);if(!f)return'none';if(f>=today)return'run';return(p.prog!=null&&p.prog>=DONE_AT)?'fin':'past'};
+const ovChip=k=>k=='run'?'<span class="chip g0">Running</span>':k=='fin'?'<span class="chip g1">Finished</span>':k=='past'?'<span class="chip g2">Past finish</span>':'<span class="chip g1">No date</span>';
+const ovf=k=>{S.ov.f=S.ov.f===k?'':k;save();render()};
+const ovClear=()=>{S.ov.f='';save();render()};
+const ovBand=(i,n)=>{S.ovb=(S.ovb===i||!n)?null:i;render()};
+const ovBandClear=()=>{S.ovb=null;render()};
+function vO(){
+ const X=S.D,ref=X.ref,L=filt(),miss=(S.D.chk.co||[]).filter(c=>c.m==='missing'&&!['column4','clientconsultant','contracttype','maincontractor'].includes(c.k)),mm=miss.slice(0,8),ban=miss.length?`<div class="warn">${ic('warn')}<span><b>${miss.length} expected column${miss.length>1?'s':''} not found:</b> ${mm.map(c=>'“'+e(c.k)+'” in '+e(c.s)).join(' · ')}${miss.length>mm.length?' · and '+(miss.length-mm.length)+' more':''}. Those figures read as empty on every page; see Data check.</span></div>`:'';
+ const t=new Date(),today=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+ const A=L.map(p=>({p,kind:ovKind(p,today),fin:ovFin(p),age:p.rd?Math.max(0,Math.round((ref-p.rd)/864e5)):null}));
+ const run=A.filter(x=>x.kind=='run'),fin=A.filter(x=>x.kind=='fin'),past=A.filter(x=>x.kind=='past'),none=A.filter(x=>x.kind=='none');
+ const stale=A.filter(x=>x.age!=null&&x.age>STALE_D);
+ const runF=run.filter(x=>x.age!=null&&x.age<=STALE_D),runS=run.filter(x=>x.age==null||x.age>STALE_D);
+ const val=a=>a.reduce((s,x)=>s+(x.p.val||0),0);
+ const w3=ovAddM(today,3),w6=ovAddM(today,6),w12=ovAddM(today,12);
+ const c3=run.filter(x=>x.fin<=w3),c6=run.filter(x=>x.fin<=w6),c12=run.filter(x=>x.fin<=w12);
+ const vRun=val(run),vFin=val(fin),vPast=val(past),v12=val(c12);
+ const oldest=A.filter(x=>x.age!=null).sort((a,b)=>b.age-a.age)[0],refAge=Math.round((today-ref)/864e5);
+ const away=d=>{const n=Math.round((d-today)/864e5);return n<60?Math.max(1,Math.round(n/7))+' wk':Math.round(n/30.44)+' mo'};
+ const F=S.ov.f||'',SET={run,fin,past,stale,w3:c3,w6:c6,w12:c12};
+ const FL={run:'Running projects',fin:'Finished projects',past:'Past finish, not complete',stale:'Projects with stale data',w3:'Closing within 3 months',w6:'Closing within 6 months',w12:'Closing within 12 months'};
+ const rows=(SET[F]||A).slice().sort((a,b)=>(b.age==null?-1:b.age)-(a.age==null?-1:a.age));
+ const tile=(k,v,l,s)=>`<div class="cd kp" onclick="ovf('${k}')" title="Click to filter the project list below"${F==k?' style="border-color:var(--brand);background:var(--brandT);box-shadow:inset 0 0 0 1px var(--brand)"':''}><small>${l}</small><b>${v}</b><small>${s}</small></div>`;
+ const vb=(l,v,mx,c,note)=>`<div style="margin:0 0 15px"><div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px"><span>${l}</span><b style="font-variant-numeric:tabular-nums;white-space:nowrap">${fm(v)}</b></div><div style="height:9px;border-radius:99px;background:var(--paper2);margin:5px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${mx?Math.max(1.5,v/mx*100):0}%;background:${c};border-radius:99px"></i></div><div class="mu" style="font-size:11.5px;line-height:1.4">${note}</div></div>`;
+ const D={};A.forEach(x=>{const k=x.p.mgr||'Unspecified',d=D[k]||(D[k]={n:k,run:0,f:0,s:0,fin:0,past:0,val:0,old:null,oldP:null});
+  if(x.kind=='run'){d.run++;d.val+=x.p.val||0;if(x.age!=null&&x.age<=STALE_D)d.f++;else d.s++}
+  if(x.kind=='fin')d.fin++;if(x.kind=='past')d.past++;
+  if(x.age!=null&&(d.old==null||x.age>d.old)){d.old=x.age;d.oldP=x}});
+ const DL=Object.values(D).sort((a,b)=>b.val-a.val||b.run-a.run||a.n.localeCompare(b.n));
+ const BCOL=['#e8a33d','#e0480c','#a3340a','#5e1a0c'],BLAB=['Under 3 months','3 to 6 months','6 to 12 months','Over 12 months'];
+ const odDays=x=>Math.round((today-x.fin)/864e5),bandOf=d=>d<91?0:d<183?1:d<365?2:3;
+ const bands=[0,1,2,3].map(i=>({i,l:BLAB[i],items:past.filter(x=>bandOf(odDays(x))==i).sort((a,b)=>odDays(b)-odDays(a))}));
+ const pastDesc=past.slice().sort((a,b)=>odDays(b)-odDays(a));
+ const BI=(S.ovb!=null&&bands[S.ovb]&&bands[S.ovb].items.length)?S.ovb:null,bOpen=BI==null?null:bands[BI];
+ const mxV=Math.max(vRun,v12,vRun-v12,vPast,vFin,1);
+ PO=()=>{hbar('c1',DL.filter(d=>d.val>0).map(d=>[d.n,d.val]),C2);
+  const dn=bands.filter(b=>b.items.length);
+  if(dn.length)ec('c2',{tooltip:{trigger:'item',formatter:q=>`<b>${e(q.name)}</b><br>${q.value} project${q.value==1?'':'s'} · ${q.percent}%<br><span style="color:#8d8074">Click to list them</span>`},
+   series:[{type:'pie',radius:['42%','72%'],animation:false,label:{show:false},emphasis:{label:{show:true,color:'#fff',fontSize:13,formatter:'{b}\n{d}%'}},
+    data:dn.map(b=>({name:b.l,value:b.items.length,bi:b.i,itemStyle:{color:BCOL[b.i],borderColor:'#fff',borderWidth:2,opacity:BI==null||BI==b.i?1:.35}}))}],
+   graphic:[{type:'text',left:'center',top:BI==null?'center':'40%',style:{text:String(BI==null?past.length:bands[BI].items.length),fill:INKK,font:'700 26px "Segoe UI",system-ui,sans-serif',textAlign:'center',textVerticalAlign:'middle'}}]
+    .concat(BI==null?[]:[{type:'text',left:'center',top:'57%',style:{text:BLAB[BI],fill:MU,font:'600 9.5px "Segoe UI",system-ui,sans-serif',textAlign:'center',textVerticalAlign:'middle'}}])},
+   q=>{if(q&&q.data&&q.data.bi!=null)ovBand(q.data.bi,q.value)})};
+ const soon=run.slice().sort((a,b)=>a.fin-b.fin).slice(0,8);
+ const B=bar().replace(/<div class="warn">[\s\S]*?<\/div>/,'');
+ return ph('Portfolio overview','Which data is current, which projects are still running, and when each is expected to close.')+B+ban+
+`<section class="state">
+ <div>
+  <div class="eyebrow">Running now · newest report in the workbook ${dt(ref)}</div>
+  <div class="st-num"><b style="color:var(--brand3)">${run.length}</b><span>of ${A.length} projects still running<br><em>${fin.length} finished · ${past.length} past their finish date, not complete</em></span></div>
+  <div class="st-bar" role="img" aria-label="${runF.length} running projects with fresh data, ${runS.length} with stale data"><i class="s0" style="width:${run.length?runF.length/run.length*100:0}%"></i><i class="s1" style="width:${run.length?runS.length/run.length*100:0}%"></i></div>
+  <ul class="st-key"><li><i class="s0"></i>Data fresh <b>${runF.length}</b></li><li><i class="s1"></i>Data stale <b>${runS.length}</b></li><li class="mu">of the ${run.length} running</li></ul>
+  <p class="st-note">${oldest?`Oldest report: <b dir="auto">${e(oldest.p.name)}</b> · ${dt(oldest.p.rd)} · <b>${oldest.age} days</b> behind the newest.`:'No report dates in view.'} The newest report in the workbook is itself <b>${refAge} days</b> old.</p>
+ </div><div class="st-side">
+  <div><small>Contract value · running only</small><b>${fm(vRun)}</b><em>${fm(vPast+vFin)} left out (finished + past finish)</em></div>
+  <div><small>Closing within 12 months</small><b>${c12.length}</b><em>${fm(v12)} of that value</em></div>
+  <div><small>Stale data · whole portfolio</small><b>${stale.length} of ${A.length}</b><em>report over ${STALE_D} days behind</em></div>
+  <div><small>Oldest report</small><b>${oldest?dt(oldest.p.rd):'—'}</b><em>${oldest?oldest.age+' days behind the newest':'—'}</em></div>
+ </div></section>
+<p class="mu" style="font-size:12px;line-height:1.65;margin:0 0 16px;padding:0 2px;max-width:110ch">
+ <b>Running</b>: the expected finish date is today or later. <b>Finished</b>: the expected finish has passed and the report shows ${Math.round(DONE_AT*100)}% progress or more. <b>Past finish, not complete</b>: the date has passed but progress is below ${Math.round(DONE_AT*100)}%, so that finish date needs revising. <b>Stale data</b>: the report date is more than ${STALE_D} days older than the newest report in the workbook (${dt(ref)}). Expected finish is the Expected Finish Date column. Contract value is only ever summed over running projects.</p>
+<p class="mu" style="font-size:11.5px;margin:0 0 7px">Click any figure to filter the project list below.</p>
+<div class="g k">${tile('run',run.length,'Running',`${runF.length} fresh · ${runS.length} stale`)}${tile('fin',fin.length,'Finished',fm(val(fin))+' contract value')}${tile('past',past.length,'Past finish, not complete',`${fm(val(past))} · finish date needs revising`)}${tile('stale',stale.length,'Stale data',`report over ${STALE_D} days behind`)}</div>
+${past.length?`<div class="cd mt">
+ <h2>Past finish, not complete <span class="mu">· ${past.length} projects, these need new finish dates</span></h2>
+ <p class="mu" style="margin:-4px 0 14px;font-size:12px;line-height:1.55">The report still shows these as open, so the expected finish date in the sheet has already passed. Give them a revised date and they go back to running. Click a slice, or a band beside it, to list that band's projects.</p>
+ <div style="display:flex;flex-wrap:wrap;gap:26px 34px;align-items:center">
+  <div id="c2" class="ec" style="flex:0 0 300px;height:270px"></div>
+  <div style="flex:1 1 420px;min-width:0">
+   <table style="max-width:760px"><tr><th>Overdue by</th><th>Projects</th><th>Value</th></tr>${bands.map(b=>`<tr class="rw" onclick="ovBand(${b.i},${b.items.length})"${BI==b.i?' style="background:var(--brandT)"':''} title="${b.items.length?'List these '+b.items.length+' projects':'No projects in this band'}"><td style="white-space:normal"><span class="dot" style="background:${BCOL[b.i]}"></span><b style="font-weight:${BI==b.i?700:400}">${b.l}</b>${BI==b.i?' <span class="mu" style="font-size:11px">· open</span>':''}</td><td><b>${b.items.length}</b> <span class="mu" style="font-size:11px">${past.length?Math.round(b.items.length/past.length*100):0}%</span></td><td>${b.items.length?fm(val(b.items)):'<span class="mu">—</span>'}</td></tr>`).join('')}</table>
+   <p class="mu" style="margin:12px 0 0;font-size:12px;line-height:1.55">Longest overdue: <b dir="auto">${e(pastDesc[0].p.name)}</b>, ${odDays(pastDesc[0])} days past its expected finish.</p>
+  </div>
+ </div>
+ ${bOpen?`<div style="margin:18px 0 0;border-top:1px solid var(--line);padding:12px 0 0">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 6px">
+    <b style="font-size:12.5px">${bOpen.l} · ${bOpen.items.length} project${bOpen.items.length==1?'':'s'} · ${fm(val(bOpen.items))}</b>
+    <button class="btn sm" onclick="ovBandClear()">Show all ${past.length}</button>
+   </div>
+   <div style="max-height:345px;overflow:auto"><table style="font-size:12.5px"><tr><th>Project</th><th>Value</th><th>Days over</th><th>Progress</th></tr>${bOpen.items.map(x=>`<tr class="rw" onclick="openP(${x.p.i})"><td style="white-space:normal;padding:7px 9px"><b>${e(x.p.name)}</b></td><td style="padding:7px 9px">${fm(x.p.val)}</td><td style="padding:7px 9px"><b>${odDays(x)}</b></td><td style="padding:7px 9px">${x.p.prog==null?'<span class="mu">—</span>':pc(x.p.prog)}</td></tr>`).join('')}</table></div>
+  </div>`:`<p style="margin:16px 0 0;font-size:11.5px;line-height:1.8;color:var(--ink3)">${pastDesc.map(x=>e(x.p.name)).join(' · ')}</p>`}
+</div>`:''}
+<div class="g c2 mt">
+ <div class="cd"><h2>Expected closes <span class="mu">· running projects, by expected finish date</span></h2>
+  <div class="g k" style="gap:10px">${tile('w3',c3.length,'Within 3 months',fm(val(c3))+' · by '+dt(w3))}${tile('w6',c6.length,'Within 6 months',fm(val(c6))+' · by '+dt(w6))}${tile('w12',c12.length,'Within 12 months',fm(val(c12))+' · by '+dt(w12))}</div>
+  ${soon.length?`<table class="mt"><tr><th>Project</th><th>Expected finish</th><th>In</th><th>Value</th><th>Data age</th></tr>${soon.map(x=>`<tr class="rw" onclick="openP(${x.p.i})"><td><b>${e(x.p.name)}</b></td><td>${dt(x.fin)}</td><td>${away(x.fin)}</td><td>${fm(x.p.val)}</td><td>${x.age==null?'—':x.age>STALE_D?`<span class="chip g1">${x.age} d old</span>`:`<span class="chip g0">${x.age} d old</span>`}</td></tr>`).join('')}</table>`:'<p class="mu">No running project has an expected finish date in view.</p>'}
+ </div>
+ <div class="cd"><h2>Where the contract value sits <span class="mu">· only running projects count</span></h2>
+  <p class="mu" style="margin:-4px 0 14px;font-size:12px">The old portfolio-wide total added these four bars together. Only the top two are real work still to come.</p>
+  ${vb('Running · closes within 12 months',v12,mxV,OKC,`${c12.length} projects · included`)}
+  ${vb('Running · closes after 12 months',vRun-v12,mxV,C1,`${run.length-c12.length} projects · included`)}
+  ${vb('Past finish, not complete',vPast,mxV,CN,`${past.length} projects · left out`)}
+  ${vb('Finished',vFin,mxV,CN2,`${fin.length} projects · left out`)}
+  <p class="mu" style="margin:0;font-size:12px;line-height:1.5">Headline figure: <b>${fm(vRun)}</b> across ${run.length} running projects${none.length?` · ${none.length} without a finish date left out`:''}.</p>
+ </div></div>
+<div class="cd mt"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap"><h2 style="margin:0 0 4px">Data freshness <span class="mu">· every project, oldest report first</span></h2>${F?`<div class="fl nop" style="margin:0"><span class="mu" style="font-size:12px">Filtered: <b>${FL[F]||F}</b></span><button class="btn sm" onclick="ovClear()">Clear filter</button></div>`:''}</div>
+ <p class="mu" style="margin:0 0 10px;font-size:12px">Days are counted from the newest report in the workbook (${dt(ref)}), so 0 means the report is the latest one you have. ${STALE_D}+ days is stale.</p>
+ ${rows.length?`<table><tr><th>Project</th><th>Operation director</th><th>State</th><th>Expected finish</th><th>Report date</th><th>Days behind newest</th><th>Contract value</th></tr>${rows.map(x=>`<tr class="rw" onclick="openP(${x.p.i})"><td style="white-space:normal;min-width:190px;max-width:280px"><b>${e(x.p.name)}</b><div class="mu" style="font-size:11px;letter-spacing:.01em">${e(x.p.ref)}</div></td><td>${e(x.p.mgr)||'—'}</td><td>${ovChip(x.kind)}</td><td>${x.fin?dt(x.fin):'—'}</td><td>${x.p.rd?dt(x.p.rd):'—'}</td><td><b style="color:${x.age!=null&&x.age>STALE_D?'var(--bad)':'var(--ink)'}">${x.age==null?'—':x.age}</b>${x.age!=null&&x.age>STALE_D?' <span class="chip g2">stale</span>':''}</td><td>${fm(x.p.val)}</td></tr>`).join('')}</table>`:'<p class="mu">Nothing matches this filter.</p>'}
+</div>
+<div class="cd mt"><h2>Operation directors <span class="mu">· running projects only</span></h2>
+ <p class="mu" style="margin:-4px 0 12px;font-size:12px">Value counts only each director's running projects. Fresh and stale are those same running projects, measured against the newest report (${dt(ref)}).</p>
+ <div id="c1" class="ec" style="height:${Math.max(200,DL.filter(d=>d.val>0).length*34+50)}px"></div>
+ <table class="mt"><tr><th>Operation director</th><th>Running</th><th>Fresh</th><th>Stale</th><th>Finished</th><th>Past finish</th><th>Oldest report</th><th>Running value</th></tr>${DL.map(d=>`<tr><td><b dir="auto">${e(d.n)}</b></td><td><b>${d.run}</b></td><td>${d.run?`<span class="chip ${d.s?'g1':'g0'}">${d.f}</span>`:'—'}</td><td>${d.run?`<span class="chip ${d.s?'g2':'g0'}">${d.s}</span>`:'—'}</td><td>${d.fin||'—'}</td><td>${d.past||'—'}</td><td>${d.oldP?dt(d.oldP.p.rd)+' <span class="mu">('+d.old+' d)</span>':'—'}</td><td>${d.run?fm(d.val):'<span class="mu">—</span>'}</td></tr>`).join('')}</table>
+</div>`}
+
 function vF(){const L=filt().filter(p=>p.delay!=null&&p.prog!=null),mx=Math.max(...L.map(p=>p.val||0),1);
  PO=()=>ec('c1',{legend:{data:LV,textStyle:{color:MU},top:0},xAxis:{name:'Delay vs revised finish (days)',nameLocation:'middle',nameGap:28,nameTextStyle:{color:MU},type:'value',...AX},yAxis:{name:'Actual progress %',nameTextStyle:{color:MU},type:'value',max:100,...AX},grid:{left:55,right:20,top:35,bottom:50},
   tooltip:{formatter:q=>`<b>${e(q.data[3])}</b><br>Delay: ${q.data[0]} d<br>Progress: ${q.data[1].toFixed(1)}%<br>Value: ${fm(q.data[2])}<br>Risk: ${q.data[5]}`},
@@ -942,7 +1026,7 @@ function shareQR(){const c=document.querySelector('#shq canvas');if(!c)return;co
 addEventListener('keydown',ev=>{if(ev.key=='Escape')shareClose()});
 function render(){CH.forEach(c=>c.dispose());CH.length=0;PO=null;const A=$('#app'),fg=$('#fg'),mb=$('#mbtn'),sb=$('#sbtn');if(fg)fg.style.display=S.D?'':'none';if(mb)mb.style.display=S.D?'':'none';if(sb)sb.innerHTML=ic('share');
  $('#nv').innerHTML=S.D?TB.map(([k,l])=>`<button class="${(S.tab==k||(k=='t'&&S.tab=='j'))?'on':''}" onclick="S.tab='${k}';render()">${l}</button>`).join('')+(S.tab=='m'?'<button class="on">Breakdown</button>':''):'';
- if(!S.D){A.innerHTML=`<div class="hero"><div class="lg2"><img src="${LOGO}" alt="Concrete Plus"></div><h1>Portfolio <b>Hub</b></h1><p>Upload the project Excel. Sheets are linked by project code, checked, and turned into a portfolio you can read and print.</p><button class="drop" onclick="$('#fi').click()">${ic('upload')} Choose a file or drop it here<small>xlsx or xlsm</small></button><p class="hint">${ic('lock','sm')} The file is read in this browser and kept on this device only. Sharing is a separate, encrypted step.</p></div>`;return}
+ if(!S.D){A.innerHTML=`<div class="hero"><div class="lg2"><img src="${LOGO}" alt="Concrete Plus"></div><h1>Portfolio <b>Hub</b></h1><p>Upload the project Excel. Sheets are linked by project code, checked, and turned into a portfolio you can read and print.</p><button class="drop" onclick="$('#fi').click()">${ic('upload')} Choose a file or drop it here<small>xlsx or xlsm</small></button><button class="btn" onclick="__lockUI()" style="margin:10px auto 0;display:flex;justify-content:center;padding:9px 16px">${ic('lock')} Open live data</button><p class="hint">${ic('lock','sm')} The file is read in this browser and kept on this device only. Sharing is a separate, encrypted step.</p></div>`;return}
  $('#st').textContent=S.file+' · '+S.D.O.length+' projects'+(S.at?' · loaded '+new Date(S.at).toLocaleDateString():'');
  try{A.innerHTML=VW[S.tab]();PO&&PO();S.tab=='t'&&drawT();{const t=$('#nv .on');t&&t.scrollIntoView({inline:'center',block:'nearest'})}}catch(x){A.innerHTML='<div class="cd">Render error: '+e(x.message)+'</div>';console.error(x)}}
 addEventListener('keydown',ev=>{if(S.D&&S.tab=='j'&&!/SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName)){if(ev.key=='ArrowRight')jgo(1);if(ev.key=='ArrowLeft')jgo(-1)}});
@@ -950,31 +1034,64 @@ let tx=null;addEventListener('touchstart',ev=>{tx=ev.target.closest('table,.ec,s
 const __SECURE_SHARE_PAYLOAD__=window.__SHARE_PAYLOAD__||null;
 function __b64bytes(s){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 async function __openSecureShare(pw){const p=__SECURE_SHARE_PAYLOAD__;if(!p||p.v!==1)throw Error('Invalid encrypted package');const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:__b64bytes(p.salt),iterations:p.iterations||310000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:__b64bytes(p.iv)},key,__b64bytes(p.data));return JSON.parse(new TextDecoder().decode(plain))}
+// ===== live data from the Google Sheet (Apps Script web app) =====
+const DATA_URL='https://script.google.com/macros/s/AKfycbz8QzIkPUuRS2vNr6O65OdMuPJvUg-coT1Q3KxjuE4ZL0usq5Woj5wbqiT7xvQ7uXI/exec';
+// on a local test server only, ?data=<url> can point the page at a mock endpoint
+const DATA_EP=(()=>{try{const h=location.hostname;if(h==='127.0.0.1'||h==='localhost'){const v=new URLSearchParams(location.search).get('data');if(v)return v}}catch(x){}return DATA_URL})();
+const __join=(u,q)=>u+(u.indexOf('?')<0?'?':'&')+q;
+const __jsonParse=t=>{try{return JSON.parse(t)}catch(x){return null}};
+function __withTimeout(p,ms){return new Promise((ok,no)=>{const t=setTimeout(()=>no(Error('timeout')),ms);p.then(v=>{clearTimeout(t);ok(v)},e=>{clearTimeout(t);no(e)})})}
+function __jsonp(url){return new Promise((ok,no)=>{const cb='__hubcb'+Math.random().toString(36).slice(2);const s=document.createElement('script');let done=false;const fin=(fn,v)=>{if(done)return;done=true;clearTimeout(t);try{delete window[cb]}catch(x){}s.remove();fn(v)};const t=setTimeout(()=>fin(no,Error('timeout')),20000);window[cb]=j=>fin(ok,j);s.onerror=()=>fin(no,Error('network'));s.src=url+cb+'&_='+Date.now();document.head.appendChild(s)})}
+async function __liveFetch(pw){
+ const bust='_='+Date.now();
+ try{const r=await __withTimeout(fetch(__join(DATA_EP,bust),{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({password:pw})}),20000);const j=__jsonParse(await r.text());if(j&&typeof j==='object')return j}catch(x){}
+ try{const r=await __withTimeout(fetch(__join(DATA_EP,'p='+encodeURIComponent(pw)+'&'+bust),{cache:'no-store'}),20000);const j=__jsonParse(await r.text());if(j&&typeof j==='object')return j}catch(x){}
+ return await __jsonp(__join(DATA_EP,'p='+encodeURIComponent(pw)+'&callback='));
+}
+async function __liveOpen(pw){
+ const j=await __liveFetch(pw);
+ if(!j)throw Error('empty response');
+ if(j.ok!==true){const e=Error(j.error||'refused');e.code=j.error||'refused';throw e}
+ if(!j.sheets||typeof j.sheets!=='object')throw Error('no sheets in the response');
+ return {raw:j.sheets,at:j.time?(Date.parse(j.time)||Date.now()):Date.now()};
+}
 function __lockUI(){
  const d=document.createElement('div');d.id='__lock';d.className='mdl';
  d.style.background='var(--paper)';d.style.zIndex='999';document.body.classList.add('locked');
- d.innerHTML=`<div class="cd mb" style="max-width:430px;padding:26px"><img src="${LOGO}" alt="Concrete Plus" style="height:44px;display:block;margin:0 0 18px"><h2 style="margin:0 0 4px;font-size:19px">Encrypted Portfolio Hub</h2><p class="mu" style="font-size:12.5px;margin:0 0 16px;line-height:1.5">This copy is password-protected. Enter the password you were given to open it.</p><input id="__lpw" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;margin:0 0 10px;direction:ltr"><button class="btn p" id="__lok" style="width:100%;justify-content:center;padding:10px">Unlock</button><p class="mu" id="__lmsg" style="font-size:12px;margin:10px 0 0;min-height:18px"></p></div>`;
+ const sub=__SECURE_SHARE_PAYLOAD__?'Enter the password you were given. The report opens on live data from the Google Sheet.':'Enter the password to open the live report.';
+ d.innerHTML=`<div class="cd mb" style="max-width:430px;padding:26px"><img src="${LOGO}" alt="Concrete Plus" style="height:44px;display:block;margin:0 0 18px"><h2 style="margin:0 0 4px;font-size:19px">Portfolio Hub</h2><p class="mu" style="font-size:12.5px;margin:0 0 16px;line-height:1.5">${sub}</p><input id="__lpw" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;margin:0 0 10px;direction:ltr"><button class="btn p" id="__lok" style="width:100%;justify-content:center;padding:10px">Open</button>${__SECURE_SHARE_PAYLOAD__?'':'<button class="btn" id="__lback" style="width:100%;justify-content:center;padding:8px;margin-top:8px">Back</button>'}<p class="mu" id="__lmsg" style="font-size:12px;margin:10px 0 0;min-height:18px"></p><p class="mu" id="__lalt" style="font-size:11px;margin:6px 0 0;color:#6b7280"></p></div>`;
  document.body.appendChild(d);
- const inp=d.querySelector('#__lpw'),btn=d.querySelector('#__lok'),msg=d.querySelector('#__lmsg');
+ const inp=d.querySelector('#__lpw'),btn=d.querySelector('#__lok'),msg=d.querySelector('#__lmsg'),alt=d.querySelector('#__lalt');
+ alt.textContent='Live from the Google Sheet. Edits there show up within about 5 minutes.';
  const go=async()=>{
   const pw=inp.value||'';
   if(!pw){msg.textContent='Enter the password to continue.';return}
-  btn.disabled=true;msg.textContent='Unlocking…';
-  let bundle=null;
-  try{bundle=await __openSecureShare(pw)}
-  catch(x){btn.disabled=false;msg.textContent='Wrong password (or damaged file). Nothing has been opened.';inp.select();return}
+  btn.disabled=true;msg.textContent='Loading the sheet data…';
+  let raw=null,at=0,bundle=null,live=true;
+  try{const r=await __liveOpen(pw);raw=r.raw;at=r.at}
+  catch(x){
+   const bad=x&&x.code==='bad-password';
+   if(__SECURE_SHARE_PAYLOAD__){
+    msg.textContent=bad?'Checking the saved copy…':'The live data did not answer. Opening the saved copy…';
+    try{const b=await __openSecureShare(pw);if(!b||b.v!==1||!b.raw)throw Error('incomplete copy');bundle=b;raw=b.raw;at=b.at||Date.now();live=false}
+    catch(e){btn.disabled=false;msg.textContent='Wrong password. Nothing has been opened.';inp.select();return}
+   }else{
+    btn.disabled=false;msg.textContent=bad?'Wrong password. Nothing has been opened.':'Could not reach the live data. Check the connection and try again.';
+    inp.select();return
+   }
+  }
   try{
-   if(!bundle||bundle.v!==1||!bundle.raw)throw Error('Invalid or incomplete data');
-   S.D=build(bundle.raw);__RAW=bundle.raw;S.file=bundle.file||'Shared Excel data';S.at=bundle.at||Date.now();
-   if(bundle.settings){if(bundle.settings.w)S.w=bundle.settings.w;if(bundle.settings.th)S.th=bundle.settings.th;if(bundle.settings.ov)S.ov=bundle.settings.ov;save()}
-   try{await IDB.op('set',{raw:bundle.raw,file:S.file,at:S.at})}catch(x){console.warn('Could not cache shared data locally',x)}
-   if(Array.isArray(bundle.snaps)){for(const h of bundle.snaps)if(h&&h.key&&h.P)try{await hx('put',h.key,h)}catch(x){console.warn('Could not restore a history snapshot',x)}}
+   S.D=build(raw);__RAW=raw;S.file=live?'Google Sheet · live':'Encrypted copy · offline';S.at=at;
+   if(bundle&&bundle.settings){if(bundle.settings.w)S.w=bundle.settings.w;if(bundle.settings.th)S.th=bundle.settings.th;if(bundle.settings.ov)S.ov=bundle.settings.ov;save()}
+   if(bundle){try{await IDB.op('set',{raw,file:S.file,at:S.at})}catch(x){console.warn('Could not cache shared data locally',x)}}
+   if(bundle&&Array.isArray(bundle.snaps)){for(const h of bundle.snaps)if(h&&h.key&&h.P)try{await hx('put',h.key,h)}catch(x){console.warn('Could not restore a history snapshot',x)}}
    await snapLoad();
    if(S.D&&!S.H.some(h=>h.key==snapKey(S.D)))await snapSave();
    document.body.classList.remove('locked');d.remove();render();
-  }catch(x){btn.disabled=false;S.D=null;msg.textContent='Could not open this copy: '+(x.message||'damaged data');console.error(x)}
+  }catch(x){btn.disabled=false;S.D=null;msg.textContent='Could not open this data: '+(x.message||'unexpected error');console.error(x)}
  };
  btn.onclick=go;inp.addEventListener('keydown',ev=>{if(ev.key==='Enter')go()});setTimeout(()=>inp.focus(),60);
+ const back=d.querySelector('#__lback');if(back)back.onclick=()=>{document.body.classList.remove('locked');d.remove()};
 }
 (async()=>{
  if(__SECURE_SHARE_PAYLOAD__){__lockUI();return}
